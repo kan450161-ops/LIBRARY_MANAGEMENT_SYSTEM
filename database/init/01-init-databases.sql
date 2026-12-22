@@ -4,7 +4,7 @@ CREATE DATABASE IF NOT EXISTS library_user_db
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
-CREATE DATABASE IF NOT EXISTS library_book_db
+CREATE DATABASE IF NOT EXISTS library_book_db //library_catalog_db
     CHARACTER SET utf8mb4
     COLLATE utf8mb4_unicode_ci;
 
