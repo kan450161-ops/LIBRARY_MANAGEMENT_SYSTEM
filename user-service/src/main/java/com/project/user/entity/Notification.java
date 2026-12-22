@@ -26,6 +26,11 @@ public class Notification {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    // Mã sự kiện duy nhất từ Message Broker để chống tạo thông báo trùng (idempotency).
+    // Cho phép NULL để tương thích ngược với các thông báo tạo trực tiếp qua REST API.
+    @Column(name = "event_id", length = 100, unique = true)
+    private String eventId;
+
     @Column(nullable = false, length = 255)
     private String title;
 

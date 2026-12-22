@@ -21,3 +21,26 @@ spring:
     port: 5672
     username: ${RABBITMQ_USER:guest}
     password: ${RABBITMQ_PASS:guest}
+    listener:
+      simple:
+        acknowledge-mode: auto
+        default-requeue-rejected: false
+
+app:
+  rabbitmq:
+    exchanges:
+      borrow: library.borrow.exchange
+    queues:
+      notification: library.notification.queue
+    routing-keys:
+      borrow-created: borrow.created
+      borrow-created-dlq: borrow.created.dlq
+    dlx:
+      borrow: library.borrow.dlx
+    dlq:
+      notification: library.notification.dlq
+    retry:
+      max-attempts: 3
+      initial-interval-ms: 1000
+      multiplier: 2.0
+      max-interval-ms: 5000
