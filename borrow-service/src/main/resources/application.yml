@@ -5,8 +5,8 @@ spring:
   application:
     name: borrow-service
   datasource:
-    url: jdbc:mysql://localhost:3306/library_borrow_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
-    username: root
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/library_borrow_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Ho_Chi_Minh
+    username: ${DB_USERNAME:root}
     password: ${MYSQL_ROOT_PASSWORD:root123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
@@ -17,8 +17,8 @@ spring:
       hibernate:
         format_sql: true
   rabbitmq:
-    host: localhost
-    port: 5672
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:guest}
     password: ${RABBITMQ_PASS:guest}
   cloud:
@@ -31,9 +31,9 @@ spring:
 
 services:
   user:
-    url: http://localhost:8081
+    url: ${USER_SERVICE_URL:http://localhost:8081}
   book:
-    url: http://localhost:8082
+    url: ${BOOK_SERVICE_URL:http://localhost:8082}
 
 rabbitmq:
   exchange: library.borrow.exchange
