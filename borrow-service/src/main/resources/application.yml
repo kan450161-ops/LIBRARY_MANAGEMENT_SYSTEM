@@ -34,3 +34,8 @@ services:
     url: http://localhost:8081
   book:
     url: http://localhost:8082
+
+rabbitmq:
+  exchange: library.borrow.exchange
+  queue: library.notification.queue
+  routing-key: borrow.notification
