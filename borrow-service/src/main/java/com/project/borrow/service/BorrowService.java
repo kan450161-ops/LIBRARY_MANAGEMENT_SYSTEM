@@ -3,6 +3,7 @@ package com.project.borrow.service;
 import com.project.borrow.client.BookClient;
 import com.project.borrow.client.UserClient;
 import com.project.borrow.client.dto.BookCopyClientResponse;
+import com.project.borrow.client.dto.BookCopyUpdateRequest;
 import com.project.borrow.client.dto.LibraryCardClientResponse;
 import com.project.borrow.client.dto.UserClientResponse;
 import com.project.borrow.config.BusinessException;
@@ -56,6 +57,7 @@ public class BorrowService {
 
         // 2. Xác minh từng bản sao sách qua Book Service (OpenFeign) & dữ liệu nội bộ
         Set<Long> copyIds = new HashSet<>();
+        List<BookCopyClientResponse> verifiedCopies = new java.util.ArrayList<>();
         for (BorrowItemRequest itemReq : request.items()) {
             if (!copyIds.add(itemReq.bookCopyId())) {
                 throw new BusinessException("Trùng bookCopyId trong phiếu mượn: " + itemReq.bookCopyId());
@@ -63,7 +65,7 @@ public class BorrowService {
             if (borrowItemRepository.existsByBookCopyIdAndStatus(itemReq.bookCopyId(), BorrowItemStatus.BORROWED)) {
                 throw new BusinessException("Bản sao sách ID " + itemReq.bookCopyId() + " hiện đang được mượn");
             }
-            verifyBookCopyAvailable(itemReq);
+            verifiedCopies.add(verifyBookCopyAvailable(itemReq));
         }
 
         // 3. Lưu phiếu mượn vào DB
@@ -88,8 +90,8 @@ public class BorrowService {
         BorrowRecord saved = borrowRecordRepository.save(record);
 
         // 4. Cập nhật trạng thái bản sao sách sang BORROWED ở Book Service
-        for (BorrowItemRequest itemReq : request.items()) {
-            bookClient.updateCopyStatus(itemReq.bookCopyId(), "BORROWED");
+        for (BookCopyClientResponse copy : verifiedCopies) {
+            updateBookCopyStatus(copy, "BORROWED");
         }
 
         // 5. Gửi sự kiện bất đồng bộ sang RabbitMQ (LAB 3)
@@ -153,7 +155,8 @@ public class BorrowService {
 
             // Đồng bộ trạng thái bản sao sách về Book Service
             String targetCopyStatus = req.status() == BorrowItemStatus.RETURNED ? "AVAILABLE" : req.status().name();
-            bookClient.updateCopyStatus(item.getBookCopyId(), targetCopyStatus);
+            BookCopyClientResponse copy = bookClient.getBookCopyById(item.getBookCopyId());
+            updateBookCopyStatus(copy, targetCopyStatus);
         }
 
         boolean allProcessed = record.getItems().stream()
@@ -229,7 +232,7 @@ public class BorrowService {
         }
     }
 
-    private void verifyBookCopyAvailable(BorrowItemRequest itemReq) {
+    private BookCopyClientResponse verifyBookCopyAvailable(BorrowItemRequest itemReq) {
         BookCopyClientResponse copy = bookClient.getBookCopyById(itemReq.bookCopyId());
         if (copy == null) {
             throw new ResourceNotFoundException("Không tìm thấy bản sao sách ID: " + itemReq.bookCopyId());
@@ -240,6 +243,14 @@ public class BorrowService {
         if (!"AVAILABLE".equalsIgnoreCase(copy.status())) {
             throw new BusinessException("Bản sao sách ID " + itemReq.bookCopyId() + " không sẵn sàng để mượn (status=" + copy.status() + ")");
         }
+        return copy;
+    }
+
+    private void updateBookCopyStatus(BookCopyClientResponse copy, String newStatus) {
+        bookClient.updateCopy(
+                copy.id(),
+                new BookCopyUpdateRequest(copy.bookId(), copy.barcode(), newStatus, copy.shelfLocation())
+        );
     }
 
     private BorrowRecord findRecordOrThrow(Long id) {
