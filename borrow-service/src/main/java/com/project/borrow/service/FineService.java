@@ -7,8 +7,6 @@ import com.project.borrow.dto.FineResponse;
 import com.project.borrow.entity.BorrowRecord;
 import com.project.borrow.entity.Fine;
 import com.project.borrow.entity.FineStatus;
-import com.project.borrow.event.BorrowEventProducer;
-import com.project.borrow.event.BorrowNotificationEvent;
 import com.project.borrow.repository.BorrowRecordRepository;
 import com.project.borrow.repository.FineRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +22,6 @@ public class FineService {
 
     private final FineRepository fineRepository;
     private final BorrowRecordRepository borrowRecordRepository;
-    private final BorrowEventProducer borrowEventProducer;
 
     @Transactional
     public FineResponse createFine(FineCreateRequest request) {
@@ -40,18 +37,7 @@ public class FineService {
                 .status(FineStatus.UNPAID)
                 .build();
 
-        Fine saved = fineRepository.save(fine);
-
-        borrowEventProducer.publishNotification(new BorrowNotificationEvent(
-                saved.getUserId(),
-                record.getId(),
-                "FINE_CREATED",
-                "Thông báo tiền phạt",
-                "Phát sinh khoản phạt " + saved.getAmount() + " VNĐ (lý do: " + saved.getReason() + ")",
-                LocalDateTime.now()
-        ));
-
-        return FineResponse.from(saved);
+        return FineResponse.from(fineRepository.save(fine));
     }
 
     @Transactional(readOnly = true)

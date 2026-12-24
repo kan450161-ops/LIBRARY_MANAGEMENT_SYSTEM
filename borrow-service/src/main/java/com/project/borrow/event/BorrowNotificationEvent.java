@@ -1,13 +1,15 @@
 package com.project.borrow.event;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 
 public record BorrowNotificationEvent(
-        Long userId,
+        String eventId,
         Long borrowRecordId,
-        String notificationType,
+        Long userId,
+        LocalDate borrowDate,
+        LocalDate dueDate,
+        Integer itemCount,
         String title,
-        String message,
-        LocalDateTime createdAt
+        String message
 ) {
 }

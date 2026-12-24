@@ -21,12 +21,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -94,14 +94,16 @@ public class BorrowService {
             updateBookCopyStatus(copy, "BORROWED");
         }
 
-        // 5. Gửi sự kiện bất đồng bộ sang RabbitMQ (LAB 3)
+        // 5. Gửi sự kiện bất đồng bộ sang RabbitMQ (LAB 3) khớp contract User Service
         borrowEventProducer.publishNotification(new BorrowNotificationEvent(
-                saved.getUserId(),
+                UUID.randomUUID().toString(),
                 saved.getId(),
-                "BORROW_CREATED",
+                saved.getUserId(),
+                saved.getBorrowDate(),
+                saved.getDueDate(),
+                saved.getItems().size(),
                 "Mượn sách thành công",
-                "Phiếu mượn #" + saved.getId() + " gồm " + saved.getItems().size() + " cuốn sách, hạn trả: " + saved.getDueDate(),
-                LocalDateTime.now()
+                "Phiếu mượn #" + saved.getId() + " gồm " + saved.getItems().size() + " cuốn sách, hạn trả: " + saved.getDueDate()
         ));
 
         return BorrowRecordResponse.from(saved);
@@ -167,7 +169,6 @@ public class BorrowService {
         }
 
         // Tính tiền phạt quá hạn nếu trả trễ
-        Fine savedOverdueFine = null;
         if (today.isAfter(record.getDueDate())) {
             long overdueDays = ChronoUnit.DAYS.between(record.getDueDate(), today);
             BigDecimal fineAmount = OVERDUE_FINE_PER_DAY.multiply(BigDecimal.valueOf(overdueDays));
@@ -178,32 +179,10 @@ public class BorrowService {
                     .reason(FineReason.OVERDUE)
                     .status(FineStatus.UNPAID)
                     .build();
-            savedOverdueFine = fineRepository.save(overdueFine);
+            fineRepository.save(overdueFine);
         }
 
         BorrowRecord saved = borrowRecordRepository.save(record);
-
-        // Gửi sự kiện bất đồng bộ trả sách sang RabbitMQ (LAB 3)
-        borrowEventProducer.publishNotification(new BorrowNotificationEvent(
-                saved.getUserId(),
-                saved.getId(),
-                "BOOK_RETURNED",
-                "Trả sách thành công",
-                "Đã xử lý trả " + request.items().size() + " cuốn sách thuộc phiếu mượn #" + saved.getId(),
-                LocalDateTime.now()
-        ));
-
-        if (savedOverdueFine != null) {
-            borrowEventProducer.publishNotification(new BorrowNotificationEvent(
-                    saved.getUserId(),
-                    saved.getId(),
-                    "FINE_CREATED",
-                    "Phát sinh tiền phạt quá hạn",
-                    "Phiếu mượn #" + saved.getId() + " trả quá hạn, số tiền phạt: " + savedOverdueFine.getAmount() + " VNĐ",
-                    LocalDateTime.now()
-            ));
-        }
-
         return BorrowRecordResponse.from(saved);
     }
 

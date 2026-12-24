@@ -20,13 +20,13 @@ public class BorrowEventProducer {
     private String routingKey;
 
     public void publishNotification(BorrowNotificationEvent event) {
-        log.info("Sending RabbitMQ event [type={}, userId={}, borrowRecordId={}]",
-                event.notificationType(), event.userId(), event.borrowRecordId());
+        log.info("Sending RabbitMQ event [eventId={}, userId={}, borrowRecordId={}]",
+                event.eventId(), event.userId(), event.borrowRecordId());
         try {
             rabbitTemplate.convertAndSend(exchangeName, routingKey, event);
         } catch (Exception ex) {
-            log.error("Failed to publish RabbitMQ event [type={}, borrowRecordId={}]: {}",
-                    event.notificationType(), event.borrowRecordId(), ex.getMessage());
+            log.error("Failed to publish RabbitMQ event [eventId={}, borrowRecordId={}]: {}",
+                    event.eventId(), event.borrowRecordId(), ex.getMessage());
         }
     }
 }
