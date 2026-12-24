@@ -38,4 +38,4 @@ services:
 rabbitmq:
   exchange: library.borrow.exchange
   queue: library.notification.queue
-  routing-key: borrow.notification
+  routing-key: borrow.created
